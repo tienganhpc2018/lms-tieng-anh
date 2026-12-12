@@ -1,17 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MARCH_ASSETS } from './armyMarchConfig';
+import { MARCH_ASSETS, resolveStudentFullName } from './armyMarchConfig';
 import { drawChibiSoldier, drawSoldierNameplates } from './soldierRenderer';
 
-// Màn cắt cảnh điện ảnh đặc trưng theo video tham khảo Trần_Hữu_Thắng.mp4:
-// 1. CUTSCENE_BINOCULARS: Cận cảnh Anh Chỉ Huy giơ ống nhòm ("THIẾU MỘT ĐỒNG CHÍ!")
-// 2. CUTSCENE_SEARCH: Hiệu ứng ống nhòm hai vòng tròn tối, lia camera dọc đường rừng -> phát hiện bạn tụt lại ("KÌA RỒI!")
-// 3. CUTSCENE_SANDAL: Cận cảnh tay cầm dép cao su đứt quai ("PỰC! Đứt quai dép rồi...")
-// 4. CUTSCENE_CRY: Cận cảnh chiến sĩ (nam/nữ) vừa chạy vừa khóc dễ thương ("CHỜ EM VỚIII!" + dải ruy băng tên đầy đủ)
-
-function BinocularSearchCanvas({ student }) {
+function BinocularSearchCanvas({ students = [] }) {
   const canvasRef = useRef(null);
   const trailImgRef = useRef(null);
   const [spotted, setSpotted] = useState(false);
+
+  const targets = students.length > 0 ? students : [{ name: 'Chiến sĩ', shortName: 'Chiến sĩ', gender: 'male' }];
+  const isGroup = targets.length > 1;
 
   useEffect(() => {
     const img = new Image();
@@ -54,14 +51,13 @@ function BinocularSearchCanvas({ student }) {
       ctx.fillStyle = '#020617';
       ctx.fillRect(0, 0, w, h);
 
-      // Chuyển động lia ống nhòm tìm kiếm mượt (quét sang phải -> lùi về giữa -> zoom nhẹ vào chiến sĩ)
       const searchT = Math.min(1, elapsed / 1.75);
       const easeT = searchT < 0.5 ? 2 * searchT * searchT : 1 - Math.pow(-2 * searchT + 2, 2) / 2;
       const panX = (0.35 - easeT * 0.35) * w * 0.28 + Math.sin(elapsed * 2.4) * (1 - searchT) * 18;
       const panY = (0.28 - easeT * 0.28) * h * 0.22;
-      const zoom = 1.15 + (elapsed > 1.75 ? Math.min(0.18, (elapsed - 1.75) * 0.22) : 0);
+      const zoom = 1.15 + (elapsed > 1.75 ? Math.min(0.16, (elapsed - 1.75) * 0.2) : 0);
 
-      // Tạo vùng cắt ống nhòm 2 vòng tròn giao nhau đúng chuẩn điện ảnh
+      // Vùng cắt ống nhòm 2 vòng tròn tối
       ctx.save();
       const lensR = Math.min(w * 0.275, h * 0.415);
       const leftCx = w * 0.5 - lensR * 0.56;
@@ -73,7 +69,6 @@ function BinocularSearchCanvas({ student }) {
       ctx.arc(rightCx, lensCy, lensR, 0, Math.PI * 2);
       ctx.clip();
 
-      // Vẽ ảnh đường mòn rừng núi đang lia
       ctx.save();
       ctx.translate(w * 0.5 + panX, h * 0.5 + panY);
       ctx.scale(zoom, zoom);
@@ -90,37 +85,42 @@ function BinocularSearchCanvas({ student }) {
         ctx.fillRect(0, 0, w, h);
       }
 
-      // Vẽ chính chiến sĩ đang tập tễnh tụt lại trên đường đất (hoạt hình xương trực tiếp!)
-      const soldierX = w * 0.48;
-      const soldierY = h * 0.56;
-      drawChibiSoldier(
-        ctx,
-        {
-          animState: 'tired',
-          facing: 1,
-          stridePhase: elapsed * 3.8,
-          gender: student?.gender || 'male',
-          seed: 7,
-        },
-        soldierX,
-        soldierY,
-        elapsed,
-        { scale: Math.min(1.45, h / 370), slopeAngle: -0.1, isSelectedGlow: true }
-      );
+      // Vẽ 1 hoặc 3 chiến sĩ đang tụt lại trên đường rừng
+      const baseScale = Math.min(isGroup ? 1.18 : 1.45, h / (isGroup ? 430 : 370));
+      const plates = [];
 
-      // Thẻ tên vàng rực trên đầu chiến sĩ bị phát hiện
-      drawSoldierNameplates(ctx, [
-        {
-          label: student?.shortName || student?.name || 'Chiến sĩ',
-          anchorX: soldierX,
-          anchorY: soldierY - 88,
+      targets.forEach((st, idx) => {
+        const offsetX = isGroup ? (idx - (targets.length - 1) / 2) * 74 : 0;
+        const offsetY = isGroup ? (idx % 2 === 0 ? -8 : 14) : 0;
+        const sx = w * 0.48 + offsetX;
+        const sy = h * 0.56 + offsetY;
+
+        drawChibiSoldier(
+          ctx,
+          {
+            animState: 'tired',
+            facing: 1,
+            stridePhase: elapsed * 3.8 + idx * 1.4,
+            gender: st.gender || 'male',
+            seed: 7 + idx * 3,
+          },
+          sx,
+          sy,
+          elapsed,
+          { scale: baseScale, slopeAngle: -0.1, isSelectedGlow: true }
+        );
+
+        plates.push({
+          label: st.shortName || resolveStudentFullName(st),
+          anchorX: sx,
+          anchorY: sy - 74 * baseScale,
           isHighlight: true,
-        },
-      ]);
+        });
+      });
 
+      drawSoldierNameplates(ctx, plates);
       ctx.restore();
 
-      // Hiệu ứng viền tối nhẹ bên trong thấu kính + ánh phản chiếu kính xanh nhạt
       const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, lensR * 0.65, w * 0.5, h * 0.5, lensR * 1.6);
       vig.addColorStop(0, 'rgba(0,0,0,0)');
       vig.addColorStop(0.75, 'rgba(0,0,0,0.16)');
@@ -128,7 +128,6 @@ function BinocularSearchCanvas({ student }) {
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, w, h);
 
-      // Tâm ngắm mảnh của ống nhòm quân sự
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -137,24 +136,23 @@ function BinocularSearchCanvas({ student }) {
       ctx.moveTo(w * 0.5, h * 0.5 - 24);
       ctx.lineTo(w * 0.5, h * 0.5 + 24);
       ctx.stroke();
-
       ctx.restore();
 
-      // Vẽ chữ "KÌA RỒI!" nổi bật khi đã khóa mục tiêu
       if (elapsed > 1.75) {
         const pop = Math.min(1, (elapsed - 1.75) * 4.5);
         ctx.save();
         ctx.translate(w * 0.5, h * 0.78);
         ctx.scale(0.7 + pop * 0.3, 0.7 + pop * 0.3);
-        ctx.font = '900 42px "Segoe UI", system-ui, sans-serif';
+        ctx.font = '900 40px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.lineWidth = 8;
         ctx.strokeStyle = '#1E293B';
         ctx.lineJoin = 'round';
-        ctx.strokeText('KÌA RỒI!', 0, 0);
+        const callout = isGroup ? `KÌA RỒI! CẢ ${targets.length} BẠN!` : 'KÌA RỒI!';
+        ctx.strokeText(callout, 0, 0);
         ctx.fillStyle = '#FACC15';
-        ctx.fillText('KÌA RỒI!', 0, 0);
+        ctx.fillText(callout, 0, 0);
         ctx.restore();
       }
 
@@ -166,19 +164,17 @@ function BinocularSearchCanvas({ student }) {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [student]);
+  }, [students]);
 
   return (
     <div className="relative w-full h-full">
       <canvas ref={canvasRef} className="w-full h-full block" />
-      {spotted && (
-        <div className="sr-only">Đã tìm thấy chiến sĩ đang tụt lại phía sau</div>
-      )}
+      {spotted && <div className="sr-only">Đã tìm thấy chiến sĩ tụt lại</div>}
     </div>
   );
 }
 
-export default function ArmyMarchCutsceneOverlay({ phase, chosenStudent }) {
+export default function ArmyMarchCutsceneOverlay({ phase, chosenStudents = [] }) {
   if (
     phase !== 'CUTSCENE_BINOCULARS' &&
     phase !== 'CUTSCENE_SEARCH' &&
@@ -188,7 +184,9 @@ export default function ArmyMarchCutsceneOverlay({ phase, chosenStudent }) {
     return null;
   }
 
-  const isGirl = chosenStudent?.gender === 'female';
+  const primary = chosenStudents[0];
+  const isGroup = chosenStudents.length > 1;
+  const isGirl = primary?.gender === 'female';
 
   return (
     <div className="absolute inset-0 z-20 overflow-hidden bg-slate-950 animate-fade-in">
@@ -206,16 +204,14 @@ export default function ArmyMarchCutsceneOverlay({ phase, chosenStudent }) {
               className="inline-block text-3xl sm:text-5xl font-black tracking-wide text-yellow-300 uppercase drop-shadow-[0_5px_0_rgba(15,23,42,0.95)]"
               style={{ WebkitTextStroke: '2px #1e293b' }}
             >
-              THIẾU MỘT ĐỒNG CHÍ!
+              {isGroup ? `THIẾU ${chosenStudents.length} ĐỒNG CHÍ!` : 'THIẾU MỘT ĐỒNG CHÍ!'}
             </span>
           </div>
         </div>
       )}
 
       {/* 2. CẮT CẢNH TÌM KIẾM QUA THẤU KÍNH ỐNG NHÒM */}
-      {phase === 'CUTSCENE_SEARCH' && (
-        <BinocularSearchCanvas student={chosenStudent} />
-      )}
+      {phase === 'CUTSCENE_SEARCH' && <BinocularSearchCanvas students={chosenStudents} />}
 
       {/* 3. CẮT CẢNH ĐỨT QUAI DÉP CAO SU ("PỰC!") */}
       {phase === 'CUTSCENE_SANDAL' && (
@@ -226,7 +222,6 @@ export default function ArmyMarchCutsceneOverlay({ phase, chosenStudent }) {
             className="w-full h-full object-cover animate-pulse"
             style={{ animationDuration: '2.2s' }}
           />
-          {/* Chữ PỰC! phong cách truyện tranh */}
           <div className="absolute top-[18%] right-[16%] sm:right-[22%] rotate-6 animate-bounce">
             <span
               className="text-5xl sm:text-7xl font-black text-amber-300 drop-shadow-[0_6px_0_#1e293b]"
@@ -235,10 +230,9 @@ export default function ArmyMarchCutsceneOverlay({ phase, chosenStudent }) {
               PỰC!
             </span>
           </div>
-          {/* Phụ đề hài hước bên dưới */}
           <div className="absolute bottom-14 inset-x-0 text-center px-4">
             <span className="inline-block px-6 py-2 rounded-full bg-slate-950/75 text-white text-xl sm:text-3xl font-black border border-white/25 shadow-xl">
-              Đứt quai dép rồi...
+              {isGroup ? 'Rủ nhau đứt quai dép rồi...' : 'Đứt quai dép rồi...'}
             </span>
           </div>
         </div>
@@ -252,23 +246,27 @@ export default function ArmyMarchCutsceneOverlay({ phase, chosenStudent }) {
             alt="Chờ em với"
             className="w-full h-full object-cover scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/40" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/45" />
 
-          {/* Tiêu đề "CHỜ EM VỚIII!" phía trên */}
           <div className="absolute top-12 inset-x-0 text-center px-4 animate-bounce">
             <span
               className="text-4xl sm:text-6xl font-black text-white tracking-wider drop-shadow-[0_6px_0_#1e3a8a]"
               style={{ WebkitTextStroke: '3px #1e3a8a' }}
             >
-              CHỜ EM VỚIII!
+              {isGroup ? 'CHỜ TỤI EM VỚIII!' : 'CHỜ EM VỚIII!'}
             </span>
           </div>
 
-          {/* Ruy băng đỏ hiển thị họ tên đầy đủ của học sinh được chọn */}
-          <div className="absolute bottom-14 inset-x-0 flex justify-center px-4">
-            <div className="px-7 py-2.5 rounded-full bg-gradient-to-r from-red-700 via-red-600 to-rose-600 text-white font-black text-2xl sm:text-3xl border-[3px] border-white shadow-2xl tracking-wide">
-              {chosenStudent?.name || 'Chiến sĩ nhỏ'}
-            </div>
+          {/* Ruy băng đỏ hiển thị họ tên đầy đủ của 1 hoặc 3 chiến sĩ */}
+          <div className="absolute bottom-12 inset-x-0 flex flex-wrap justify-center gap-2.5 px-4">
+            {chosenStudents.map((st) => (
+              <div
+                key={st.id}
+                className="px-6 py-2 rounded-full bg-gradient-to-r from-red-700 via-red-600 to-rose-600 text-white font-black text-lg sm:text-2xl border-[3px] border-white shadow-2xl tracking-wide"
+              >
+                {resolveStudentFullName(st)}
+              </div>
+            ))}
           </div>
         </div>
       )}

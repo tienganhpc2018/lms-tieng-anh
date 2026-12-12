@@ -392,6 +392,89 @@ class MarchAudioEngine {
     });
   }
 
+  // Tiếng khỉ rừng kêu trêu đoàn vui nhộn ("ooh-ooh-aah-aah!")
+  playMonkeyChatter() {
+    this.duckBgm(1800);
+    if (!this.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const chirps = [
+      { f1: 620, f2: 980, t: 0.0, d: 0.11 },
+      { f1: 680, f2: 1120, t: 0.14, d: 0.11 },
+      { f1: 920, f2: 520, t: 0.30, d: 0.14 },
+      { f1: 720, f2: 1180, t: 0.48, d: 0.11 },
+      { f1: 960, f2: 560, t: 0.62, d: 0.16 },
+    ];
+    chirps.forEach((c) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(c.f1, now + c.t);
+      osc.frequency.exponentialRampToValueAtTime(c.f2, now + c.t + c.d);
+      g.gain.setValueAtTime(0.001, now + c.t);
+      g.gain.linearRampToValueAtTime(0.22, now + c.t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + c.t + c.d);
+      osc.connect(g);
+      g.connect(this.sfxGain);
+      osc.start(now + c.t);
+      osc.stop(now + c.t + c.d + 0.02);
+    });
+  }
+
+  // Tiếng uống nước ực ực mát lạnh bên suối
+  playWaterDrink() {
+    this.duckBgm(1700);
+    if (!this.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.22, 0.44, 0.68].forEach((offset, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      const base = 260 + idx * 35;
+      osc.frequency.setValueAtTime(base, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.9, now + offset + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.15, now + offset + 0.15);
+      g.gain.setValueAtTime(0.001, now + offset);
+      g.gain.linearRampToValueAtTime(0.22, now + offset + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.16);
+      osc.connect(g);
+      g.connect(this.sfxGain);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.17);
+    });
+  }
+
+  // Tiếng sột soạt lá rừng khi cả đoàn cúi bò qua dây leo
+  playVineRustle() {
+    this.duckBgm(1600);
+    if (!this.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const len = Math.floor(ctx.sampleRate * 0.55);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2200, now);
+    bp.Q.setValueAtTime(1.2, now);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.24, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.sfxGain);
+    src.start(now);
+  }
+
   // Mưa rừng êm dịu
   startRainAmbience() {
     if (!this.sfxEnabled) return;

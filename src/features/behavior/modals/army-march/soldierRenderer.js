@@ -216,21 +216,26 @@ export function drawChibiSoldier(ctx, soldier, footX, footY, time, opts = {}) {
     isSelectedGlow = false,
   } = opts;
 
-  const state = soldier.animState || 'march'; // 'idle' | 'salute' | 'march' | 'jump' | 'tired' | 'slip' | 'cry' | 'celebrate'
+  const state = soldier.animState || 'march'; // 'idle' | 'salute' | 'march' | 'jump' | 'tired' | 'slip' | 'cry' | 'celebrate' | 'crawl' | 'drink'
   const facing = soldier.facing ?? 1; // 1 = phải, -1 = trái
   const phase = soldier.stridePhase || 0;
   const jumpOffset = soldier.jumpY || 0; // âm là nhảy lên cao
 
   // Tính chu kỳ 12 pha xương mượt mà
-  const isMoving = state === 'march' || state === 'tired' || state === 'cry';
-  const speedAmp = state === 'tired' ? 0.58 : state === 'cry' ? 1.15 : isMoving ? 1.0 : 0;
+  const isMoving = state === 'march' || state === 'tired' || state === 'cry' || state === 'crawl';
+  const speedAmp = state === 'tired' ? 0.58 : state === 'crawl' ? 0.65 : state === 'cry' ? 1.15 : isMoving ? 1.0 : 0;
 
   // Nhún cơ thể theo từng bước (bobbing lên xuống)
   let bodyBob = 0;
   let squashX = 1;
   let squashY = 1;
 
-  if (isMoving) {
+  if (state === 'crawl') {
+    // Khom thấp người bò qua dây leo rừng già
+    bodyBob = 8.5 + Math.abs(Math.sin(phase)) * 2.2;
+    squashX = 1.08;
+    squashY = 0.86;
+  } else if (isMoving) {
     const rawBob = Math.abs(Math.sin(phase));
     bodyBob = -rawBob * (state === 'tired' ? 2.6 : 4.6);
     squashX = 1 + (0.5 - rawBob) * 0.05;
@@ -240,14 +245,21 @@ export function drawChibiSoldier(ctx, soldier, footX, footY, time, opts = {}) {
     bodyBob = -bounce * 7.5;
     squashX = 1 + (0.4 - bounce) * 0.06;
     squashY = 1 - (0.4 - bounce) * 0.06;
+  } else if (state === 'drink') {
+    // Nhịp ngửa đầu uống nước ực ực vui nhộn
+    bodyBob = Math.sin(time * 8 + (soldier.seed || 0)) * 1.4;
   } else if (state === 'idle' || state === 'salute') {
     // Nhịp thở nhẹ tự nhiên
     bodyBob = Math.sin(time * 2.8 + (soldier.seed || 0)) * 0.9;
   }
 
-  // Độ nghiêng thân người (khi leo dốc hơi nghiêng về trước, khi mệt gù nhẹ)
+  // Độ nghiêng thân người (khi leo dốc hơi nghiêng về trước, khi bò cúi rạp, khi uống nước hơi ngả nhẹ)
   let torsoLean = 0;
-  if (isMoving) {
+  if (state === 'crawl') {
+    torsoLean = 0.62;
+  } else if (state === 'drink') {
+    torsoLean = -0.14 + Math.sin(time * 8) * 0.04;
+  } else if (isMoving) {
     const uphillLean = slopeAngle < -0.04 ? Math.min(0.28, Math.abs(slopeAngle) * 0.95) : 0;
     torsoLean = 0.07 + uphillLean + (state === 'tired' ? 0.14 : 0) + (state === 'cry' ? 0.12 : 0);
   } else if (state === 'slip') {
@@ -310,6 +322,11 @@ export function drawChibiSoldier(ctx, soldier, footX, footY, time, opts = {}) {
     frontArmElbow = -0.3;
     leftThigh = Math.sin(time * 7.2) * 0.16;
     rightThigh = -Math.sin(time * 7.2) * 0.16;
+  } else if (state === 'drink') {
+    frontArmUpper = -1.75;
+    frontArmElbow = -1.15;
+    backArmUpper = 0.25;
+    backArmElbow = -0.3;
   } else if (state === 'slip') {
     leftThigh = -0.7;
     rightThigh = 0.6;
@@ -661,6 +678,27 @@ export function drawChibiSoldier(ctx, soldier, footX, footY, time, opts = {}) {
   // 6. CHÂN TRƯỚC & TAY TRƯỚC
   drawArticulatedLeg(ctx, 3.4, hipY, leftThigh, leftKnee, false);
   drawArticulatedArm(ctx, -2.2, hipY - 12.2, frontArmUpper, frontArmElbow, false);
+
+  // Bi đông nước khi đang nghỉ uống nước bên suối
+  if (state === 'drink') {
+    ctx.save();
+    ctx.translate(10.5, hipY - 22 + Math.sin(time * 8) * 1.5);
+    ctx.rotate(-0.65);
+    ctx.fillStyle = '#3F6212';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.4, 5.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillRect(-1.8, -7.2, 3.6, 2.2);
+    ctx.fillStyle = '#38BDF8';
+    ctx.beginPath();
+    ctx.arc(5, -5 - ((time * 18) % 6), 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
   // 7. PHỤ KIỆN CHỈ HUY: CỜ VIỆT NAM HOẶC BẢN ĐỒ
   if (isCommander) {

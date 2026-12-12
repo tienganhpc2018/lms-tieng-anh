@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { X, Users, Sparkles, Check, RotateCcw } from 'lucide-react';
-import { SAMPLE_40_STUDENTS } from './armyMarchConfig';
+import {
+  SAMPLE_40_STUDENTS,
+  SELECTION_MODES,
+  resolveStudentFullName,
+} from './armyMarchConfig';
 
-// Hộp thoại chọn lớp, bật/tắt học sinh tham gia, hoặc dán danh sách nhanh (có nút tải thử 40 học sinh)
 export default function ArmyMarchStudentModal({
   isOpen,
   onClose,
@@ -10,6 +13,8 @@ export default function ArmyMarchStudentModal({
   currentClassId = null,
   students = [],
   excludedIds = [],
+  selectionMode = 'last_1',
+  onChangeSelectionMode,
   onSelectClass,
   onApplyCustomList,
   onToggleExcluded,
@@ -39,6 +44,7 @@ export default function ArmyMarchStudentModal({
     const customList = names.map((name, i) => ({
       id: `custom-march-${Date.now()}-${i}`,
       name,
+      full_name: name,
       plus_points: 0,
       minus_points: 0,
       called_at: null,
@@ -58,7 +64,7 @@ export default function ArmyMarchStudentModal({
           <div className="flex items-center space-x-2">
             <Users className="w-5 h-5 text-amber-300" />
             <div>
-              <h3 className="text-sm font-black">Quản Lý Danh Sách Chiến Sĩ Hành Quân</h3>
+              <h3 className="text-sm font-black">Cài Đặt Chế Độ & Danh Sách Chiến Sĩ</h3>
               <p className="text-[11px] text-emerald-100">
                 Đang tham gia: <b>{activeCount}</b> / {students.length} học sinh
               </p>
@@ -75,6 +81,39 @@ export default function ArmyMarchStudentModal({
 
         {/* Body */}
         <div className="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
+          {/* Chọn chế độ chọn học sinh */}
+          <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+            <div className="font-black text-emerald-950 text-[11px] uppercase tracking-wider">
+              Chọn chế độ chọn học sinh:
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {SELECTION_MODES.map((m) => {
+                const active = selectionMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => onChangeSelectionMode?.(m.id)}
+                    className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                      active
+                        ? 'bg-emerald-700 text-white border-emerald-800 shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
+                    }`}
+                  >
+                    <div className="font-black text-xs">{m.shortLabel}</div>
+                    <div
+                      className={`text-[10px] mt-0.5 leading-snug ${
+                        active ? 'text-emerald-100' : 'text-slate-500'
+                      }`}
+                    >
+                      {m.desc}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Chọn lớp từ Sổ Nề Nếp + Nút nạp nhanh 40 HS */}
           <div className="flex flex-wrap items-center gap-2">
             {classes.length > 0 && (
@@ -146,6 +185,7 @@ export default function ArmyMarchStudentModal({
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
             {students.map((st, idx) => {
               const isExcluded = excludedIds.includes(st.id);
+              const fullName = resolveStudentFullName(st);
               return (
                 <button
                   key={st.id}
@@ -165,7 +205,7 @@ export default function ArmyMarchStudentModal({
                     {!isExcluded && <Check className="w-3 h-3" />}
                   </span>
                   <span className="truncate">
-                    {idx + 1}. {st.name}
+                    {idx + 1}. {fullName}
                   </span>
                 </button>
               );

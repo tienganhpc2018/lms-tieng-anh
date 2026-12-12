@@ -1,5 +1,26 @@
 // Cấu hình cốt lõi, địa hình đường hành quân và tiện ích cho trò chơi Bộ Đội Hành Quân
 
+export const SELECTION_MODES = [
+  {
+    id: 'last_1',
+    label: '1 em về cuối (Gọi trả bài)',
+    shortLabel: '🎯 1 về cuối',
+    desc: 'Ai về đỉnh núi sau cùng sẽ nhận nhiệm vụ lên bảng',
+  },
+  {
+    id: 'last_3',
+    label: '3 em về cuối (Gọi nhóm 3 HS)',
+    shortLabel: '👥 3 về cuối',
+    desc: '3 chiến sĩ về đỉnh núi sau cùng cùng lên bảng nhận nhiệm vụ',
+  },
+  {
+    id: 'first_1',
+    label: 'Em về nhất nhận thưởng',
+    shortLabel: '🏆 Về nhất thưởng',
+    desc: 'Chiến sĩ bứt tốc về đỉnh núi đầu tiên cắm cờ nhận thưởng',
+  },
+];
+
 export const WORLD_CONFIG = {
   START_X: 260,
   BRIDGE_START_X: 1080,
@@ -124,18 +145,50 @@ export const inferStudentGender = (fullName = '') => {
   return 'male';
 };
 
+// Lấy họ tên chuẩn từ mọi cấu trúc dữ liệu học sinh (Sổ Nề Nếp dùng full_name, danh sách mẫu dùng name)
+export const resolveStudentFullName = (student) => {
+  if (!student) return 'Chiến sĩ';
+  const raw =
+    student.full_name ||
+    student.name ||
+    student.student_name ||
+    student.displayName ||
+    student.code ||
+    '';
+  const cleaned = String(raw).trim();
+  return cleaned || 'Chiến sĩ';
+};
+
+// Chuẩn hóa giới tính ('Nam'/'Nữ' trong Sổ Nề Nếp -> 'male'/'female')
+export const resolveStudentGender = (student, fullName) => {
+  const g = String(student?.gender || '').toLowerCase().trim();
+  if (g === 'nữ' || g === 'nu' || g === 'female' || g === 'f') return 'female';
+  if (g === 'nam' || g === 'male' || g === 'm') return 'male';
+  return inferStudentGender(fullName);
+};
+
 // Lấy tên gọi ngắn gọn hiển thị trên thẻ tên (ví dụ: "Đặng Minh Triết" -> "Triết", trùng tên -> "Đức Anh")
 export const buildUniqueShortNames = (students = []) => {
+  const normalized = students.map((s) => {
+    const resolvedName = resolveStudentFullName(s);
+    return {
+      ...s,
+      name: resolvedName,
+      full_name: resolvedName,
+      gender: resolveStudentGender(s, resolvedName),
+    };
+  });
+
   const lastCount = {};
-  students.forEach((s) => {
-    const parts = (s.name || 'Chiến sĩ').trim().split(/\s+/);
-    const last = parts[parts.length - 1];
+  normalized.forEach((s) => {
+    const parts = s.name.split(/\s+/).filter(Boolean);
+    const last = parts[parts.length - 1] || 'Chiến sĩ';
     lastCount[last] = (lastCount[last] || 0) + 1;
   });
 
-  return students.map((s) => {
-    const parts = (s.name || 'Chiến sĩ').trim().split(/\s+/);
-    const last = parts[parts.length - 1];
+  return normalized.map((s) => {
+    const parts = s.name.split(/\s+/).filter(Boolean);
+    const last = parts[parts.length - 1] || 'Chiến sĩ';
     const shortName =
       lastCount[last] > 1 && parts.length >= 2
         ? `${parts[parts.length - 2]} ${last}`
@@ -143,7 +196,6 @@ export const buildUniqueShortNames = (students = []) => {
     return {
       ...s,
       shortName,
-      gender: s.gender || inferStudentGender(s.name),
     };
   });
 };

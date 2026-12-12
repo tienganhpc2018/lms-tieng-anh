@@ -324,20 +324,29 @@ function drawInteractiveTerrain(ctx, width, height, cameraX, time, flagPlanted) 
   segments.forEach((seg) => {
     if (seg.to <= seg.from) return;
 
-    // Mặt đất nền bên dưới (tầng đá nâu & rễ cây)
+    // Lớp đá & vách đồi phía dưới con đường (giới hạn chiều dày tự nhiên ở vùng đỉnh núi để không che lấp thung lũng tranh nền!)
     ctx.beginPath();
-    ctx.moveTo(seg.from - cameraX, height + 20);
     for (let wx = seg.from; wx <= seg.to; wx += step) {
       const gy = getTerrainGroundY(wx, height);
-      ctx.lineTo(wx - cameraX, gy - 14);
+      const sx = wx - cameraX;
+      if (wx === seg.from) ctx.moveTo(sx, gy - 14);
+      else ctx.lineTo(sx, gy - 14);
     }
-    ctx.lineTo(seg.to - cameraX, height + 20);
+    for (let wx = seg.to; wx >= seg.from; wx -= step) {
+      const gy = getTerrainGroundY(wx, height);
+      // Trên vùng đỉnh núi giữ độ dày dải đồi gọn 86px thay vì che đặc tới tận mép dưới màn hình
+      const cliffBottomY =
+        wx > WORLD_CONFIG.UPHILL_START_X
+          ? Math.min(height + 20, gy + 74 + Math.sin(wx * 0.03) * 10)
+          : height + 20;
+      ctx.lineTo(wx - cameraX, cliffBottomY);
+    }
     ctx.closePath();
 
     const cliffGrad = ctx.createLinearGradient(0, height * 0.5, 0, height);
-    cliffGrad.addColorStop(0, '#5C3A21');
-    cliffGrad.addColorStop(0.45, '#4A3728');
-    cliffGrad.addColorStop(1, '#292524');
+    cliffGrad.addColorStop(0, '#6B4C35');
+    cliffGrad.addColorStop(0.55, '#523B2B');
+    cliffGrad.addColorStop(1, '#36271C');
     ctx.fillStyle = cliffGrad;
     ctx.fill();
 
@@ -436,7 +445,143 @@ function drawInteractiveTerrain(ctx, width, height, cameraX, time, flagPlanted) 
   ctx.restore();
 }
 
-// Vẽ hiệu ứng môi trường động (Lớp 5 - Tiền cảnh, lá rơi, bụi chân, đá lở, sóng té, mưa rừng, pháo giấy)
+// Vẽ 3 chú khỉ rừng tinh nghịch đu dây leo ném chuối (sự kiện Gặp bầy khỉ trêu đoàn!)
+function drawPlayfulMonkeys(ctx, monkeys, cameraX, time) {
+  if (!monkeys || !monkeys.length) return;
+  monkeys.forEach((m, idx) => {
+    const sx = m.x - cameraX;
+    const bounce = Math.abs(Math.sin(time * 7 + idx * 1.3)) * 14;
+    const sy = m.y - bounce;
+
+    ctx.save();
+    // Dây leo từ tán cây trên xuống
+    ctx.strokeStyle = '#365314';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(sx + Math.sin(time * 3 + idx) * 8, 0);
+    ctx.quadraticCurveTo(sx - 10, sy * 0.5, sx, sy - 14);
+    ctx.stroke();
+
+    ctx.translate(sx, sy);
+    ctx.rotate(Math.sin(time * 5 + idx) * 0.14);
+
+    // Đuôi khỉ xoắn
+    ctx.strokeStyle = '#78350F';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-6, 6);
+    ctx.bezierCurveTo(-20, 4, -22, -10, -14, -12);
+    ctx.stroke();
+
+    // Thân khỉ nâu ấm
+    ctx.fillStyle = '#92400E';
+    ctx.strokeStyle = '#451A03';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 9, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bụng kem
+    ctx.fillStyle = '#FDE68A';
+    ctx.beginPath();
+    ctx.ellipse(1, 5, 5.5, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tai khỉ & Đầu tròn
+    ctx.fillStyle = '#92400E';
+    ctx.beginPath();
+    ctx.arc(-10, -11, 4, 0, Math.PI * 2);
+    ctx.arc(10, -11, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, -11, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Mặt khỉ tươi cười
+    ctx.fillStyle = '#FDE68A';
+    ctx.beginPath();
+    ctx.ellipse(0, -9, 7.2, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#1C1917';
+    ctx.beginPath();
+    ctx.arc(-3, -11, 1.5, 0, Math.PI * 2);
+    ctx.arc(3, -11, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -7.8, 3, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.stroke();
+
+    // Quả chuối vàng cầm trên tay vẫy trêu đoàn!
+    ctx.save();
+    ctx.translate(12, -2 + Math.sin(time * 11 + idx) * 3);
+    ctx.rotate(0.4);
+    ctx.fillStyle = '#FACC15';
+    ctx.strokeStyle = '#854D0E';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0.2, Math.PI - 0.2);
+    ctx.quadraticCurveTo(0, 2, -6.5, 1.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  });
+}
+
+// Vẽ chùm dây leo rủ thấp ngang đường rừng (sự kiện Bò qua dây leo rừng già!)
+function drawLowHangingVines(ctx, vineZone, cameraX, viewHeight, time) {
+  if (!vineZone) return;
+  const sx1 = vineZone.startX - cameraX;
+  const sx2 = vineZone.endX - cameraX;
+  if (sx2 < -80 || sx1 > ctx.canvas.width + 80) return;
+
+  const groundY = getTerrainGroundY((vineZone.startX + vineZone.endX) * 0.5, viewHeight);
+  const archY = groundY - 46; // Treo thấp vừa tầm đầu chiến sĩ để phải cúi bò qua!
+
+  ctx.save();
+  // 2 dây leo lớn võng ngang tạo cổng chướng ngại
+  [0, 14].forEach((offsetY, idx) => {
+    ctx.strokeStyle = idx === 0 ? '#15803D' : '#3F6212';
+    ctx.lineWidth = idx === 0 ? 7 : 4.5;
+    ctx.beginPath();
+    ctx.moveTo(sx1 - 30, 0);
+    ctx.quadraticCurveTo((sx1 + sx2) * 0.5, archY + offsetY + Math.sin(time * 3 + idx) * 4, sx2 + 30, 0);
+    ctx.stroke();
+  });
+
+  // Các sợi dây leo rủ đứng + lá rừng xanh mướt
+  for (let wx = vineZone.startX; wx <= vineZone.endX; wx += 34) {
+    const sx = wx - cameraX;
+    const sway = Math.sin(time * 3.5 + wx * 0.05) * 6;
+    const tipY = archY + 8 + ((wx * 7) % 16);
+
+    ctx.strokeStyle = '#4D7C0F';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(sx, 0);
+    ctx.quadraticCurveTo(sx + sway * 0.5, tipY * 0.5, sx + sway, tipY);
+    ctx.stroke();
+
+    // Lá dọc theo dây leo
+    for (let ly = 45; ly < tipY; ly += 26) {
+      const lx = sx + (sway * ly) / tipY;
+      ctx.fillStyle = (ly + wx) % 2 === 0 ? '#22C55E' : '#84CC16';
+      ctx.beginPath();
+      ctx.ellipse(lx + 7, ly, 8, 3.8, 0.35, 0, Math.PI * 2);
+      ctx.ellipse(lx - 7, ly + 8, 8, 3.8, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// Vẽ hiệu ứng môi trường động (Lớp 5 - Tiền cảnh, lá rơi, bụi chân, đá lở, sóng té, khỉ rừng, dây leo, mưa rừng, pháo giấy)
 export function drawEnvironmentalEffects(ctx, width, height, cameraX, time, fxState) {
   const {
     leaves = [],
@@ -444,10 +589,18 @@ export function drawEnvironmentalEffects(ctx, width, height, cameraX, time, fxSt
     boulders = [],
     splashDrops = [],
     confetti = [],
+    monkeys = [],
+    vineZone = null,
     rainIntensity = 0,
   } = fxState;
 
   ctx.save();
+
+  // 0a. Dây leo rừng già rủ thấp (nếu sự kiện Bò qua dây leo đang diễn ra)
+  drawLowHangingVines(ctx, vineZone, cameraX, height, time);
+
+  // 0b. Bầy khỉ rừng tinh nghịch đu dây (nếu sự kiện Gặp bầy khỉ đang diễn ra)
+  drawPlayfulMonkeys(ctx, monkeys, cameraX, time);
 
   // 1. Bụi đất dưới chân chiến sĩ
   dustPuffs.forEach((p) => {

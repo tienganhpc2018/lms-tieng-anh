@@ -223,13 +223,15 @@ export default function ArmyMarchCanvas({ simRef }) {
         // 3. Vẽ thẻ tên chiến sĩ chống chồng lấn thông minh
         drawSoldierNameplates(ctx, nameplates);
 
-        // 4. Vẽ hiệu ứng môi trường lớp tiền cảnh (bụi chân, đá lở, sóng té, lá rơi, mưa, pháo giấy)
+        // 4. Vẽ hiệu ứng môi trường lớp tiền cảnh (bụi chân, đá lở, sóng té, khỉ rừng, dây leo, lá rơi, mưa, pháo giấy)
         drawEnvironmentalEffects(ctx, viewW, viewH, sim.cameraX, sim.time, {
           leaves: sim.leaves,
           dustPuffs: sim.dustPuffs,
           boulders: sim.boulders,
           splashDrops: sim.splashDrops,
           confetti: sim.confetti,
+          monkeys: sim.monkeys,
+          vineZone: sim.vineZone,
           rainIntensity: sim.rainIntensity,
         });
 
