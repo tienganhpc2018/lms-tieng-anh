@@ -6,6 +6,7 @@ import {
   Volume2,
   VolumeX,
   X,
+  Play,
   FastForward,
   ListChecks,
   RotateCcw,
@@ -85,7 +86,7 @@ export default function ArmyMarchModal({
     onClose?.();
   }, [onClose]);
 
-  // Hỗ trợ nhấn phím Esc để đóng thẻ kết quả hoặc thoát game nhanh
+  // Hỗ trợ nhấn phím Esc để tắt bảng thông báo / hộp thoại (không tự thoát game đột ngột)
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e) => {
@@ -94,17 +95,16 @@ export default function ArmyMarchModal({
           setIsStudentModalOpen(false);
         } else if (isWinnerCardVisible) {
           setIsWinnerCardVisible(false);
-        } else {
-          handleCloseModal();
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, isStudentModalOpen, isWinnerCardVisible, handleCloseModal]);
+  }, [isOpen, isStudentModalOpen, isWinnerCardVisible]);
 
-  const startNewRound = useCallback(
-    (sourceRoster, nextExcludedIds, modeOverride) => {
+  // Chuẩn bị đội hình sẵn sàng (autoStart = false khi mới mở game để không tự chạy)
+  const prepareRound = useCallback(
+    (sourceRoster, nextExcludedIds, modeOverride, autoStart = false) => {
       const targetMode = modeOverride || selectionMode;
       const listToUse = (sourceRoster || roster).filter(
         (s) => !(nextExcludedIds || excludedIds).includes(s.id)
@@ -154,31 +154,44 @@ export default function ArmyMarchModal({
             });
           },
         },
-        { selectionMode: targetMode }
+        { selectionMode: targetMode, autoStart }
       );
 
       simRef.current = sim;
       setRanking(sim.getSortedRanking());
-      setPhase('INTRO');
-      sim.start();
+      if (autoStart) {
+        setPhase('INTRO');
+        sim.start();
+      } else {
+        setPhase('READY');
+      }
     },
     [roster, excludedIds, selectionMode, onMarkCalled]
   );
 
+  // Khi mới mở trò chơi: chỉ xếp đội hình sẵn sàng (READY), CHỜ Thầy bấm Bắt đầu mới chạy!
   useEffect(() => {
     if (isOpen && roster.length > 0 && !simRef.current) {
-      startNewRound(roster, excludedIds, selectionMode);
+      prepareRound(roster, excludedIds, selectionMode, false);
     }
     if (!isOpen) {
       simRef.current = null;
       marchAudio.stopAll();
     }
-  }, [isOpen, roster, excludedIds, selectionMode, startNewRound]);
+  }, [isOpen, roster, excludedIds, selectionMode, prepareRound]);
+
+  const handleStartMarchNow = () => {
+    if (simRef.current && phase === 'READY') {
+      simRef.current.start();
+    } else {
+      prepareRound(roster, excludedIds, selectionMode, true);
+    }
+  };
 
   const handleSwitchMode = (nextMode) => {
     if (nextMode === selectionMode) return;
     setSelectionMode(nextMode);
-    startNewRound(roster, excludedIds, nextMode);
+    prepareRound(roster, excludedIds, nextMode, false);
   };
 
   const toggleBgm = () => {
@@ -204,20 +217,24 @@ export default function ArmyMarchModal({
   };
 
   const handlePlayAgain = () => {
-    startNewRound(roster, excludedIds, selectionMode);
+    prepareRound(roster, excludedIds, selectionMode, true);
+  };
+
+  const handleResetToReady = () => {
+    prepareRound(roster, excludedIds, selectionMode, false);
   };
 
   const handleRestAndPlayAgain = () => {
     const chosenIds = chosenStudents.map((s) => s.id);
     const nextExcluded = Array.from(new Set([...excludedIds, ...chosenIds]));
     setExcludedIds(nextExcluded);
-    startNewRound(roster, nextExcluded, selectionMode);
+    prepareRound(roster, nextExcluded, selectionMode, true);
   };
 
   const handleApplyCustomList = (newList) => {
     setRoster(newList);
     setExcludedIds([]);
-    startNewRound(newList, [], selectionMode);
+    prepareRound(newList, [], selectionMode, false);
   };
 
   const handleAwardBonus = (student, pts) => {
@@ -332,12 +349,12 @@ export default function ArmyMarchModal({
 
               <button
                 type="button"
-                onClick={handlePlayAgain}
+                onClick={handleResetToReady}
                 className="px-2.5 py-1.5 rounded-full bg-white/92 hover:bg-white text-slate-800 text-[11px] font-black shadow-md border border-slate-200/80 transition flex items-center space-x-1 cursor-pointer"
-                title="Hành quân lại từ đầu"
+                title="Đưa đoàn quân về vạch xuất phát"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-emerald-700" />
-                <span className="hidden md:inline">Chạy lại</span>
+                <span className="hidden md:inline">Về vạch xuất phát</span>
               </button>
 
               <button
@@ -409,12 +426,86 @@ export default function ArmyMarchModal({
             )}
           </div>
 
+          {/* MÀN HÌNH CHỜ SẴN SÀNG (READY): KHÔNG TỰ CHẠY KHI MỚI MỞ GAME */}
+          {phase === 'READY' && (
+            <div className="absolute inset-0 z-30 flex items-center justify-center p-4 pointer-events-none">
+              <div className="pointer-events-auto w-full max-w-md rounded-3xl bg-[#FFFBEB]/95 backdrop-blur-md border-[3px] border-emerald-700 shadow-2xl px-6 py-5 text-center space-y-3.5 animate-fade-in">
+                <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-black uppercase tracking-wider">
+                  <span>🎖️</span>
+                  <span>MR HAI – GAME CENTER</span>
+                </div>
+
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-black text-red-700 tracking-tight">
+                    Bộ Đội Hành Quân
+                  </h2>
+                  <p className="text-xs font-bold text-slate-600 mt-1">
+                    {subtitle || `Sẵn sàng với ${roster.length - excludedIds.length} chiến sĩ!`}
+                  </p>
+                </div>
+
+                {/* Chọn nhanh chế độ trước khi xuất phát */}
+                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                  {SELECTION_MODES.map((m) => {
+                    const active = selectionMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => handleSwitchMode(m.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-black border transition cursor-pointer ${
+                          active
+                            ? 'bg-emerald-700 text-white border-emerald-800 shadow-sm'
+                            : 'bg-white text-slate-700 border-slate-300 hover:border-emerald-500'
+                        }`}
+                      >
+                        {m.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-1 flex items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleStartMarchNow}
+                    className="px-7 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 via-green-600 to-lime-600 hover:from-emerald-500 hover:to-lime-500 text-white font-black text-sm shadow-xl border-2 border-amber-300 transition transform hover:scale-105 cursor-pointer flex items-center space-x-2"
+                  >
+                    <Play className="w-4 h-4 fill-white" />
+                    <span>BẮT ĐẦU HÀNH QUÂN!</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* THANH PHỤ ĐỀ BÊN DƯỚI */}
-          {!isCutscene && !isWinnerCardVisible && subtitle && (
+          {!isCutscene && !isWinnerCardVisible && phase !== 'READY' && phase !== 'FINISHED' && subtitle && (
             <div className="absolute bottom-4 inset-x-4 z-30 flex justify-center pointer-events-none">
               <div className="px-5 py-2 rounded-2xl bg-slate-950/72 backdrop-blur-xs text-white text-xs sm:text-sm font-extrabold border border-white/15 shadow-xl text-center">
                 {subtitle}
               </div>
+            </div>
+          )}
+
+          {/* THANH HÀNH ĐỘNG NHANH KHI THẦY ĐÃ TẮT BẢNG THÔNG BÁO KẾT QUẢ (VẪN Ở TRONG GAME) */}
+          {phase === 'FINISHED' && !isWinnerCardVisible && (
+            <div className="absolute bottom-4 inset-x-4 z-30 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsWinnerCardVisible(true)}
+                className="px-4 py-2 rounded-full bg-white/95 hover:bg-white text-emerald-950 font-black text-xs shadow-xl border border-emerald-300 transition cursor-pointer"
+              >
+                📋 Mở lại bảng kết quả
+              </button>
+              <button
+                type="button"
+                onClick={handlePlayAgain}
+                className="px-5 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-xl border border-amber-200 transition cursor-pointer flex items-center space-x-1.5"
+              >
+                <Play className="w-3.5 h-3.5 fill-slate-950" />
+                <span>Hành quân lượt mới</span>
+              </button>
             </div>
           )}
 
@@ -428,7 +519,6 @@ export default function ArmyMarchModal({
               onEditList={() => setIsStudentModalOpen(true)}
               onAwardBonus={handleAwardBonus}
               onDismiss={() => setIsWinnerCardVisible(false)}
-              onExitGame={handleCloseModal}
             />
           )}
         </div>

@@ -67,7 +67,7 @@ export class ArmyMarchSimulation {
     lastZone2Event = this.zone2EventVariant;
 
     this.time = 0;
-    this.phase = 'INTRO';
+    this.phase = options.autoStart ? 'INTRO' : 'READY';
     this.phaseTimer = 0;
 
     // Camera mượt với easing + zoom động
@@ -82,7 +82,7 @@ export class ArmyMarchSimulation {
     this.squadSpeech = '';
     this.bannerText = '';
     this.bannerTimer = 0;
-    this.showTitleCard = true;
+    this.showTitleCard = Boolean(options.autoStart);
     this.flagPlanted = false;
     this.rainIntensity = 0;
     this.isHoldingMap = false;
@@ -248,6 +248,8 @@ export class ArmyMarchSimulation {
   }
 
   start() {
+    this.showTitleCard = true;
+    this._enterPhase('INTRO');
     marchAudio.setMood('march');
     marchAudio.startBgmLoop();
     marchAudio.playDialoguePop();
@@ -284,6 +286,10 @@ export class ArmyMarchSimulation {
     }
 
     switch (this.phase) {
+      case 'READY':
+        this.targetCameraX = Math.max(0, WORLD_CONFIG.START_X - 180);
+        this.targetCameraZoom = 1.0;
+        break;
       case 'INTRO':
         this._updateIntro();
         break;

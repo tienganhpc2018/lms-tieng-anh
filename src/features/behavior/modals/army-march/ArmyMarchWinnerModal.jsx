@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Star,
   X,
-  LogOut,
   Trophy,
 } from 'lucide-react';
 import { resolveStudentFullName } from './armyMarchConfig';
@@ -25,7 +24,6 @@ export default function ArmyMarchWinnerModal({
   onEditList,
   onAwardBonus,
   onDismiss,
-  onExitGame,
 }) {
   const [awardedMap, setAwardedMap] = useState({});
 
@@ -272,11 +270,12 @@ export default function ArmyMarchWinnerModal({
 
           <button
             type="button"
-            onClick={onExitGame}
-            className="px-4 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow-lg transition cursor-pointer flex items-center space-x-1.5 border border-rose-400/60"
+            onClick={onDismiss}
+            className="px-4 py-2.5 rounded-full bg-slate-800/90 hover:bg-slate-700 text-white font-black text-xs shadow-lg transition cursor-pointer flex items-center space-x-1.5 border border-white/25"
+            title="Chỉ tắt bảng thông báo, vẫn ở lại trong trò chơi"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Đóng & Thoát game</span>
+            <X className="w-3.5 h-3.5" />
+            <span>Đóng thông báo</span>
           </button>
         </div>
       </div>
