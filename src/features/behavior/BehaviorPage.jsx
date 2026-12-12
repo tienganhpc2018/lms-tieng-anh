@@ -61,6 +61,7 @@ import BehaviorReportModal from './modals/BehaviorReportModal';
 import ArchiveSnapshotsModal from './modals/ArchiveSnapshotsModal';
 import GradebookBonusModal from './modals/GradebookBonusModal';
 import MarbleRaceModal from './modals/MarbleRaceModal';
+import ArmyMarchModal from './modals/ArmyMarchModal';
 
 export default function BehaviorPage() {
   // 1. Dữ liệu lớp học & học sinh (KHÔNG MOCK DATA - CLEAN SLATE)
@@ -96,6 +97,7 @@ export default function BehaviorPage() {
   const [isBlindPouchOpen, setIsBlindPouchOpen] = useState(false);
   const [isBeeRaceOpen, setIsBeeRaceOpen] = useState(false);
   const [isMarbleRaceOpen, setIsMarbleRaceOpen] = useState(false);
+  const [isArmyMarchOpen, setIsArmyMarchOpen] = useState(false);
   const [isTimerOpen, setIsTimerOpen] = useState(false);
   const [isGroupTeamsOpen, setIsGroupTeamsOpen] = useState(false);
   const [isSeatingChartOpen, setIsSeatingChartOpen] = useState(false);
@@ -728,6 +730,20 @@ export default function BehaviorPage() {
                 <span>Game Bi Lăn (Gọi Tên HS)</span>
               </button>
 
+              {/* 10c. Bộ Đội Hành Quân 🎖️ */}
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setIsArmyMarchOpen(true);
+                }}
+                className="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-700 via-green-700 to-lime-600 text-white font-black text-xs shadow-md border border-amber-300/60 transition cursor-pointer flex items-center space-x-1.5 flex-shrink-0 hover:scale-102"
+                title="Trò chơi Bộ Đội Hành Quân 2D — Ai về đỉnh núi sau cùng nhận nhiệm vụ lên bảng"
+              >
+                <span className="text-base">🎖️</span>
+                <span>Bộ Đội Hành Quân</span>
+              </button>
+
               {/* 11. Bấm Giờ ⏱️ */}
               <button
                 type="button"
@@ -1177,6 +1193,18 @@ export default function BehaviorPage() {
         currentClassId={selectedClassId}
         students={students}
         onSelectClass={handleSelectClass}
+      />
+
+      {/* 18. Modal Bộ Đội Hành Quân (MR HAI - GAME CENTER) */}
+      <ArmyMarchModal
+        isOpen={isArmyMarchOpen}
+        onClose={() => setIsArmyMarchOpen(false)}
+        classes={classes}
+        currentClassId={selectedClassId}
+        students={students}
+        onSelectClass={handleSelectClass}
+        onAwardStudent={handleAwardStudent}
+        onMarkCalled={handleMarkCalled}
       />
     </div>
   );
