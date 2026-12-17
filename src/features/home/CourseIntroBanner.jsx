@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
 import { BookOpen, Sparkles, CheckCircle2, ArrowRight, PlayCircle, Star, Award } from 'lucide-react';
 
-export default function CourseIntroBanner({ onExploreClick }) {
+export default function CourseIntroBanner({ onExploreClick, hideSlogan = false }) {
   const [showDetailModal, setShowDetailModal] = useState(false);
 
   return (
     <div className="space-y-6">
       {/* KHẨU HIỆU ĐẦU TRANG CHUẨN ẢNH MẪU */}
-      <div className="text-center py-2">
-        <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-emerald-800 tracking-wide font-serif italic select-text">
-          &ldquo;Học để khẳng định mình.&rdquo;
-        </h2>
-        <div className="w-24 h-1 bg-gradient-to-r from-emerald-500 to-teal-500 mx-auto mt-2 rounded-full" />
-      </div>
+      {!hideSlogan && (
+        <div className="text-center py-2">
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-emerald-800 tracking-wide font-serif italic select-text">
+            &ldquo;Học để khẳng định mình.&rdquo;
+          </h2>
+          <div className="w-24 h-1 bg-gradient-to-r from-emerald-500 to-teal-500 mx-auto mt-2 rounded-full" />
+        </div>
+      )}
 
       {/* BOX 1: GIỚI THIỆU CÁC KHÓA HỌC */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden p-6 sm:p-8 lg:p-10 relative">

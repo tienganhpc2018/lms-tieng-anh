@@ -79,12 +79,12 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* NÚT TRUY CẬP NHANH SỔ NỀ NẾP 4.0 & CỬA HÀNG QUÀ TRÊN THANH ĐIỀU HƯỚNG (CHỈ DÀNH CHO GIÁO VIÊN) */}
+          {/* NÚT TRUY CẬP NHANH CÁC PHÂN HỆ TRÊN THANH ĐIỀU HƯỚNG (CHỈ DÀNH CHO GIÁO VIÊN) */}
           {user && isTeacher && location.pathname !== '/auth' && (
-            <div className="hidden md:flex items-center space-x-2">
+            <div className="hidden lg:flex items-center space-x-1.5">
               <Link
                 to="/behavior"
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 shadow-2xs border ${
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black transition flex items-center space-x-1 shadow-2xs border whitespace-nowrap ${
                   location.pathname === '/behavior'
                     ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
                     : 'bg-white/90 hover:bg-emerald-100 text-emerald-950 border-emerald-300/80'
@@ -96,7 +96,7 @@ export default function Navbar() {
 
               <Link
                 to="/gift-shop"
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 shadow-2xs border ${
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black transition flex items-center space-x-1 shadow-2xs border whitespace-nowrap ${
                   location.pathname === '/gift-shop'
                     ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
                     : 'bg-white/90 hover:bg-emerald-100 text-emerald-950 border-emerald-300/80'
@@ -108,19 +108,19 @@ export default function Navbar() {
 
               <Link
                 to="/film-reel"
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 shadow-2xs border ${
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black transition flex items-center space-x-1 shadow-2xs border whitespace-nowrap ${
                   location.pathname === '/film-reel'
                     ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
                     : 'bg-white/90 hover:bg-emerald-100 text-emerald-950 border-emerald-300/80'
                 }`}
               >
                 <span>🎞️</span>
-                <span>Cuộn Phim Kỷ Niệm</span>
+                <span>Cuộn Phim</span>
               </Link>
 
               <Link
                 to="/assessment"
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 shadow-2xs border ${
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black transition flex items-center space-x-1 shadow-2xs border whitespace-nowrap ${
                   location.pathname === '/assessment'
                     ? 'bg-teal-700 text-white border-teal-800 shadow-xs'
                     : 'bg-white/90 hover:bg-teal-50 text-teal-950 border-teal-300/80'
@@ -132,19 +132,31 @@ export default function Navbar() {
 
               <Link
                 to="/exam-management"
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 shadow-2xs border ${
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black transition flex items-center space-x-1 shadow-2xs border whitespace-nowrap ${
                   location.pathname === '/exam-management' || location.pathname === '/teacher/exams'
                     ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
                     : 'bg-white/90 hover:bg-emerald-100 text-emerald-950 border-emerald-300/80'
                 }`}
               >
                 <span>📝</span>
-                <span>Soạn Đề & Quản Lý</span>
+                <span>Soạn Đề & QL</span>
+              </Link>
+
+              <Link
+                to="/game-studio"
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black transition flex items-center space-x-1 shadow-2xs border whitespace-nowrap ${
+                  location.pathname === '/game-studio'
+                    ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
+                    : 'bg-amber-50 hover:bg-amber-100 text-emerald-950 border-amber-300'
+                }`}
+              >
+                <span>🎮</span>
+                <span>Game Studio 4.0</span>
               </Link>
             </div>
           )}
 
-          {/* NÚT TRUY CẬP PHÒNG THI & BÀI TẬP DÀNH RIÊNG CHO HỌC SINH ĐÃ ĐĂNG NHẬP */}
+          {/* NÚT TRUY CẬP PHÒNG THI & GAME STUDIO DÀNH RIÊNG CHO HỌC SINH ĐÃ ĐĂNG NHẬP */}
           {user && !isTeacher && location.pathname !== '/auth' && (
             <div className="hidden md:flex items-center space-x-2">
               <Link
@@ -157,6 +169,18 @@ export default function Navbar() {
               >
                 <span>⏱️</span>
                 <span>Phòng Thi & Bài Tập</span>
+              </Link>
+
+              <Link
+                to="/game-studio"
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 shadow-2xs border ${
+                  location.pathname === '/game-studio'
+                    ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
+                    : 'bg-white/90 hover:bg-emerald-100 text-emerald-950 border-emerald-300/80'
+                }`}
+              >
+                <span>🎮</span>
+                <span>Game Studio 4.0</span>
               </Link>
             </div>
           )}
@@ -202,23 +226,40 @@ export default function Navbar() {
 
                     <Link
                       to="/exam-management"
-                      className="md:hidden p-2 rounded-xl bg-white/90 border border-emerald-300 text-emerald-900 text-xs font-bold shadow-2xs"
+                      className="lg:hidden p-2 rounded-xl bg-white/90 border border-emerald-300 text-emerald-900 text-xs font-bold shadow-2xs"
                       title="Soạn Đề & Quản Lý"
                     >
                       📝
                     </Link>
+
+                    <Link
+                      to="/game-studio"
+                      className="lg:hidden p-2 rounded-xl bg-amber-50 border border-amber-300 text-emerald-900 text-xs font-bold shadow-2xs"
+                      title="Game Studio 4.0"
+                    >
+                      🎮
+                    </Link>
                   </>
                 )}
 
-                {/* Nút Phòng Thi Mobile Dành Cho Học Sinh */}
+                {/* Nút Phòng Thi & Game Studio Mobile Dành Cho Học Sinh */}
                 {!isTeacher && (
-                  <Link
-                    to="/exam-management"
-                    className="md:hidden p-2 rounded-xl bg-white/90 border border-amber-300 text-amber-900 text-xs font-bold shadow-2xs"
-                    title="Phòng Thi & Bài Tập"
-                  >
-                    ⏱️
-                  </Link>
+                  <>
+                    <Link
+                      to="/exam-management"
+                      className="md:hidden p-2 rounded-xl bg-white/90 border border-amber-300 text-amber-900 text-xs font-bold shadow-2xs"
+                      title="Phòng Thi & Bài Tập"
+                    >
+                      ⏱️
+                    </Link>
+                    <Link
+                      to="/game-studio"
+                      className="md:hidden p-2 rounded-xl bg-amber-50 border border-amber-300 text-emerald-900 text-xs font-bold shadow-2xs"
+                      title="Game Studio 4.0"
+                    >
+                      🎮
+                    </Link>
+                  </>
                 )}
 
                 {/* 🔔 QUẢ CHUÔNG THÔNG BÁO THẬT NHẢY CHẤM ĐỎ DÀNH CHO HỌC SINH */}
@@ -297,6 +338,15 @@ export default function Navbar() {
                         >
                           <span className="text-sm">📊</span>
                           <span className="text-teal-700 font-extrabold">Sổ Điểm TT22</span>
+                        </Link>
+
+                        <Link
+                          to="/game-studio"
+                          onClick={() => setIsUserDropdownOpen(false)}
+                          className="px-4 py-2 hover:bg-amber-50 hover:text-emerald-900 flex items-center space-x-2 transition"
+                        >
+                          <span className="text-sm">🎮</span>
+                          <span className="text-emerald-800 font-extrabold">Game Studio 4.0</span>
                         </Link>
 
                         <Link

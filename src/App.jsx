@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Navbar from './components/common/Navbar';
@@ -20,6 +20,8 @@ import AssessmentPage from './features/assessment/AssessmentPage';
 import ExamManagementPage from './features/exam-management/ExamManagementPage';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import NotFound from './pages/NotFound';
+
+const GameStudioPage = lazy(() => import('./features/game-studio/GameStudioPage'));
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -276,6 +278,25 @@ export default function App() {
                   <ProtectedRoute>
                     <ErrorBoundary>
                       <ExamManagementPage />
+                    </ErrorBoundary>
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/game-studio"
+                element={
+                  <ProtectedRoute>
+                    <ErrorBoundary>
+                      <Suspense
+                        fallback={
+                          <div className="min-h-screen flex items-center justify-center bg-slate-50 font-sans">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600" />
+                          </div>
+                        }
+                      >
+                        <GameStudioPage />
+                      </Suspense>
                     </ErrorBoundary>
                   </ProtectedRoute>
                 }

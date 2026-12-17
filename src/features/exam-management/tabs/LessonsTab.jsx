@@ -1,5 +1,11 @@
-import React, { useState } from 'react';
-import { BookOpen, FileText, Music, Video, ExternalLink, Plus, CheckCircle, Download, Sparkles } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { BookOpen, FileText, Music, Video, ExternalLink, Plus, CheckCircle, Download, Sparkles, Gamepad2, Play, Trash2 } from 'lucide-react';
+import {
+  loadCustomStudioGames,
+  loadLessonGameLinks,
+  saveLessonGameLinks,
+} from '../../game-studio/gameRegistry';
 
 const UNITS_GRADE_8 = [
   { id: 1, title: 'Unit 1: Leisure Time', desc: 'Từ vựng hoạt động giải trí, sở thích tuổi teen; Động từ chỉ sự thích/ghét + V-ing/To V', lessons: 7, audios: 4, docs: 3 },
@@ -16,9 +22,62 @@ const UNITS_GRADE_8 = [
   { id: 12, title: 'Unit 12: Life on Other Planets', desc: 'Sự sống ngoài vũ trụ, người ngoài hành tinh; Ôn tập câu hỏi gián tiếp', lessons: 7, audios: 4, docs: 3 },
 ];
 
+const LESSON_SECTION_MAP = {
+  getting_started: 'Getting Started',
+  closer_look_1: 'A Closer Look 1',
+  closer_look_2: 'A Closer Look 2',
+  communication: 'Communication',
+  skills_1: 'Skills 1',
+  skills_2: 'Skills 2',
+  looking_back: 'Looking Back',
+};
+
 export default function LessonsTab() {
+  const navigate = useNavigate();
   const [selectedUnit, setSelectedUnit] = useState(UNITS_GRADE_8[0]);
   const [activeLessonSection, setActiveLessonSection] = useState('getting_started');
+  const [studioGames, setStudioGames] = useState([]);
+  const [lessonLinks, setLessonLinks] = useState({});
+  const [selectedGameToAttach, setSelectedGameToAttach] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([loadCustomStudioGames(), loadLessonGameLinks()]).then(([games, links]) => {
+      if (!mounted) return;
+      setStudioGames(games);
+      setLessonLinks(links);
+      if (games[0]) setSelectedGameToAttach(games[0].id);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const currentLessonKey = `Lớp 8__Unit ${selectedUnit.id}__${LESSON_SECTION_MAP[activeLessonSection] || 'Getting Started'}`;
+  const attachedIds = lessonLinks[currentLessonKey] || [];
+  const attachedGames = attachedIds
+    .map((id) => studioGames.find((g) => g.id === id))
+    .filter(Boolean);
+
+  const handleAttachGameToLesson = async () => {
+    if (!selectedGameToAttach) return;
+    if (attachedIds.includes(selectedGameToAttach)) return;
+    const next = {
+      ...lessonLinks,
+      [currentLessonKey]: [selectedGameToAttach, ...attachedIds],
+    };
+    setLessonLinks(next);
+    await saveLessonGameLinks(next);
+  };
+
+  const handleDetachGame = async (gameId) => {
+    const next = {
+      ...lessonLinks,
+      [currentLessonKey]: attachedIds.filter((id) => id !== gameId),
+    };
+    setLessonLinks(next);
+    await saveLessonGameLinks(next);
+  };
 
   return (
     <div className="space-y-6">
@@ -200,6 +259,90 @@ export default function LessonsTab() {
                     </button>
                   </div>
                 </div>
+              </div>
+
+              {/* LIÊN KẾT HỌC LIỆU TRÒ CHƠI TƯƠNG TÁC TỪ GAME STUDIO 4.0 */}
+              <div className="mt-4 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center space-x-2">
+                    <Gamepad2 className="w-4 h-4 text-emerald-700" />
+                    <span className="font-black text-emerald-950 text-xs uppercase tracking-wider">
+                      Trò chơi tương tác đính kèm ({selectedUnit.title.split(':')[0]} • {LESSON_SECTION_MAP[activeLessonSection]})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/game-studio?tab=create&tool=crossword')}
+                    className="text-[11px] font-black text-emerald-700 hover:underline cursor-pointer"
+                  >
+                    + Thiết kế trò chơi mới tại Game Studio 4.0
+                  </button>
+                </div>
+
+                {/* Bộ chọn gắn trò chơi từ thư viện Game Studio */}
+                <div className="flex flex-col sm:flex-row gap-2 text-xs">
+                  <select
+                    value={selectedGameToAttach}
+                    onChange={(e) => setSelectedGameToAttach(e.target.value)}
+                    className="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white font-bold text-slate-800"
+                  >
+                    {studioGames.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.type === 'crossword' ? '🧩' : '🔐'} {g.title}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleAttachGameToLesson}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center justify-center space-x-1 cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Gắn vào tiết học</span>
+                  </button>
+                </div>
+
+                {attachedGames.length === 0 ? (
+                  <p className="text-[11px] text-slate-500 italic">
+                    Chưa có trò chơi nào gắn cho tiết này. Thầy có thể chọn Ô chữ hoặc Khóa bí mật ở trên để gắn vào bài giảng!
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {attachedGames.map((g) => (
+                      <div
+                        key={g.id}
+                        className="p-3 rounded-xl bg-white border border-emerald-200 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-black text-slate-900 truncate">
+                            {g.type === 'crossword' ? '🧩' : '🔐'} {g.title}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {g.grade} • {g.unit} • Điểm trò chơi tách biệt với điểm TT22
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/game-studio?playCustom=${g.id}`)}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[11px] flex items-center space-x-1 cursor-pointer"
+                          >
+                            <Play className="w-3 h-3 fill-white" />
+                            <span>Trình chiếu</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDetachGame(g.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                            title="Gỡ khỏi tiết học"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
